@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo Secreto · ADM</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--fundo:#faf8f5;--cartao:#fff;--tinta:#1e1e1e;--suave:#6b6f76;--linha:#e6e1d8;--verm:#9b1c1c;--verm2:#7f1717;--verd:#1b5e3a;--claro:#f1ede6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--tinta);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:17px;line-height:1.5}
+header{text-align:center;padding:28px 16px 4px}
+header h1{margin:6px 0 0;font-size:1.4rem;font-weight:700}
+main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+section{background:var(--cartao);border:1px solid var(--linha);border-radius:16px;padding:18px;margin-bottom:16px}
+.suave{color:var(--suave);font-size:.9rem;margin:0 0 8px}
+ul{list-style:none;padding:0;margin:0}
+li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--linha)}
+li:last-child{border-bottom:0}
+.n{flex:1 1 130px;font-weight:600}
+.n small{display:block;font-weight:500;font-size:.8rem;color:var(--suave)}
+.n small.ok{color:var(--verd)}
+button,a.botao{display:inline-flex;align-items:center;justify-content:center;min-height:40px;font-size:.92rem;font-family:inherit;font-weight:600;padding:8px 12px;border:0;border-radius:10px;background:var(--claro);color:var(--tinta);cursor:pointer;text-decoration:none}
+a.botao{background:var(--verd);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+a.desligado{pointer-events:none;opacity:.35}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.oculto{display:none}
+</style>
+</head>
+<body>
+<header><div style="font-size:1.8rem">🔑</div><h1>Amigo Secreto · ADM</h1></header>
+<main>
+  <section id="caixa">
+    <div class="topo"><p class="suave" id="resumo">Carregando…</p><button id="b-atualiza">Atualizar</button></div>
+    <p class="suave">O link de lembrete mostra só o amigo daquela pessoa. Mande no WhatsApp dela sem abrir.</p>
+    <ul id="lista"></ul>
+  </section>
+</main>
+<script>
+const API="https://script.google.com/macros/s/AKfycbxM68BVlC7ZCigssDzAnk1xgVLaLw_1iugJgOnGwchp-Gr10xV8JSUyCK1dKrEnIT5LLw/exec";
+const k=(location.hash.match(/k=([\w-]+)/)||[])[1]||"";
+const base=location.href.replace(/admin\.html.*$/,"").replace(/#.*$/,"");
+async function carrega(){
+  const res=document.getElementById("resumo"),ul=document.getElementById("lista");
+  res.textContent="Carregando…";
+  try{
+    const r=await fetch(API,{method:"POST",body:JSON.stringify({acao:"admin",chave:k})});
+    const d=await r.json();
+    if(d.erro){res.textContent=d.erro;ul.innerHTML="";return;}
+    const feitos=d.pessoas.filter(p=>p.sorteou).length;
+    res.textContent=feitos+" de "+d.pessoas.length+" já sortearam";
+    ul.innerHTML="";
+    d.pessoas.forEach(p=>{
+      const link=base+"index.html#t="+p.token;
+      const li=document.createElement("li");
+      const n=document.createElement("span");n.className="n";n.textContent=p.nome;
+      const s=document.createElement("small");s.textContent=p.sorteou?"já sorteou":"ainda não sorteou";if(p.sorteou)s.className="ok";n.appendChild(s);
+      const c=document.createElement("button");c.textContent="Copiar link";c.disabled=!p.sorteou;
+      c.onclick=async()=>{try{await navigator.clipboard.writeText(link);c.textContent="Copiado ✓";}catch(e){prompt("Copie o link:",link);}setTimeout(()=>c.textContent="Copiar link",2000);};
+      const w=document.createElement("a");w.className="botao"+(p.sorteou?"":" desligado");w.textContent="WhatsApp";w.target="_blank";w.rel="noopener";
+      w.href="https://wa.me/?text="+encodeURIComponent("🎁 Lembrete do amigo secreto. Abra só você: "+link);
+      li.append(n,c,w);ul.appendChild(li);
+    });
+  }catch(e){res.textContent="Não consegui falar com o servidor.";}
+}
+document.getElementById("b-atualiza").onclick=carrega;
+window.addEventListener("hashchange",()=>location.reload());
+carrega();
+</script>
+</body>
+</html>
